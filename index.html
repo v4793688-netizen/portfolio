@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vivek | Portfolio</title>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Syne:wght@700;800&family=Inter:wght@300;400;600&family=JetBrains+Mono&display=swap" rel="stylesheet">
+
+    <style>
+        :root {
+            --bg-color: #030712;
+            --accent: #a78bfa; 
+            --accent-glow: rgba(167, 139, 250, 0.4);
+            --text-main: #ffffff;
+            --text-dim: #94a3b8;
+            --glass: rgba(255, 255, 255, 0.03);
+            --glass-border: rgba(255, 255, 255, 0.08);
+            --font-display: 'Syne', sans-serif;
+            --font-body: 'Inter', sans-serif;
+            --font-mono: 'JetBrains Mono', monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; cursor: none; }
+        html { scroll-behavior: smooth; overflow-x: hidden; }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            font-family: var(--font-body);
+            overflow-x: hidden;
+            line-height: 1.6;
+        }
+
+        /* --- SMOOTH LERP CURSOR --- */
+        #cursor {
+            width: 8px;
+            height: 8px;
+            background: var(--accent);
+            border-radius: 50%;
+            position: fixed;
+            top: 0; left: 0;
+            pointer-events: none;
+            z-index: 10001;
+            mix-blend-mode: difference;
+        }
+
+        #cursor-follower {
+            width: 40px;
+            height: 40px;
+            border: 1px solid var(--accent);
+            border-radius: 50%;
+            position: fixed;
+            top: 0; left: 0;
+            pointer-events: none;
+            z-index: 10000;
+            transition: transform 0.1s ease-out, background 0.3s, border 0.3s, width 0.3s, height 0.3s;
+        }
+
+        /* --- ULTRA SMOOTH PRELOADER --- */
+        #loader {
+            position: fixed;
+            inset: 0;
+            background: #000;
+            z-index: 10000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: transform 0.8s cubic-bezier(0.87, 0, 0.13, 1), opacity 0.8s;
+        }
+        .loader-wrapper { width: 350px; text-align: left; overflow: hidden; }
+        .mono { font-family: var(--font-mono); font-size: 10px; letter-spacing: 3px; color: var(--accent); text-transform: uppercase; }
+        #load-count { font-family: var(--font-display); font-size: 8rem; line-height: 0.9; font-weight: 800; letter-spacing: -5px; }
+        .loader-bar { width: 100%; height: 1px; background: rgba(255,255,255,0.1); margin-top: 20px; position: relative; }
+        #progress { height: 100%; width: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform 0.1s linear; }
+
+        /* --- BACKGROUND --- */
+        .bg-viewport { position: fixed; inset: 0; z-index: -2; overflow: hidden; background: #000; }
+        .bg-image {
+            width: 110%; height: 110%;
+            background: radial-gradient(circle at 20% 30%, #1e1b4b 0%, transparent 40%),
+                        radial-gradient(circle at 80% 70%, #111827 0%, #030712 100%);
+            filter: blur(80px);
+            position: absolute;
+            top: -5%; left: -5%;
+        }
+        
+        .bg-grid {
+            position: fixed;
+            inset: 0;
+            background-image: linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px), 
+                              linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+            background-size: 50px 50px;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* --- NAVIGATION --- */
+        .glass-nav {
+            position: fixed;
+            top: 0; width: 100%;
+            padding: 2.5rem 5%;
+            z-index: 1000;
+            transition: 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .nav-content { display: flex; justify-content: space-between; align-items: center; max-width: 1400px; margin: 0 auto; }
+        .logo { font-family: var(--font-display); font-size: 1.8rem; font-weight: 800; color: #fff; text-decoration: none; letter-spacing: -1px; }
+        .logo span { color: var(--accent); }
+        .links a { color: var(--text-dim); text-decoration: none; font-size: 0.7rem; font-family: var(--font-mono); margin-left: 3rem; letter-spacing: 2px; transition: 0.3s; position: relative; }
+        .links a::after { content: ''; position: absolute; bottom: -5px; left: 0; width: 0; height: 1px; background: var(--accent); transition: 0.3s; }
+        .links a:hover { color: var(--accent); }
+        .links a:hover::after { width: 100%; }
+        .navbar-scrolled { background: rgba(3, 7, 18, 0.7); backdrop-filter: blur(30px); padding: 1.2rem 5%; border-bottom: 1px solid var(--glass-border); }
+
+        /* --- HERO --- */
+        .hero { height: 100vh; display: flex; align-items: center; padding: 0 8%; position: relative; }
+        h1 { font-family: var(--font-display); font-size: clamp(3.5rem, 12vw, 8.5rem); line-height: 0.85; font-weight: 800; letter-spacing: -4px; margin: 2rem 0; position: relative; z-index: 2; }
+        .outline-text { color: transparent; -webkit-text-stroke: 1.5px rgba(255,255,255,0.25); transition: 0.5s; }
+        .outline-text:hover { -webkit-text-stroke: 1.5px var(--accent); }
+        
+        .hero-accent-num {
+            position: absolute;
+            right: 5%;
+            top: 50%;
+            transform: translateY(-50%);
+            font-family: var(--font-display);
+            font-size: 25vw;
+            font-weight: 800;
+            color: rgba(255,255,255,0.02);
+            line-height: 1;
+            z-index: 1;
+            pointer-events: none;
+            user-select: none;
+        }
+
+        .floating-icons {
+            position: absolute;
+            right: 15%;
+            top: 30%;
+            height: 40%;
+            width: 200px;
+            z-index: 2;
+        }
+
+        .float-icon {
+            position: absolute;
+            opacity: 0.3;
+            animation: float 6s ease-in-out infinite;
+            filter: drop-shadow(0 0 15px var(--accent-glow));
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-30px) rotate(10deg); }
+        }
+
+        .scroll-indicator {
+            position: absolute;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 12px;
+            opacity: 0.5;
+        }
+
+        .mouse {
+            width: 24px;
+            height: 38px;
+            border: 2px solid rgba(255,255,255,0.3);
+            border-radius: 20px;
+            display: flex;
+            justify-content: center;
+            padding-top: 7px;
+        }
+
+        .wheel {
+            width: 3px;
+            height: 8px;
+            background: var(--accent);
+            border-radius: 2px;
+            animation: scroll-anim 2s infinite;
+        }
+
+        @keyframes scroll-anim {
+            0% { transform: translateY(0); opacity: 1; }
+            100% { transform: translateY(15px); opacity: 0; }
+        }
+
+        /* --- SECTIONS --- */
+        .section { padding: 10rem 8%; }
+        .title-xl { font-family: var(--font-display); font-size: clamp(3rem, 6vw, 5.5rem); line-height: 1; letter-spacing: -3px; }
+        .dim { color: rgba(255,255,255,0.1); }
+
+        .grid-container { display: grid; grid-template-columns: repeat(12, 1fr); gap: 1.5rem; }
+        .card {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            border-radius: 32px;
+            overflow: hidden;
+            position: relative;
+            min-height: 480px;
+            backdrop-filter: blur(10px);
+            transition: 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .card:hover { border-color: var(--accent); transform: translateY(-15px); box-shadow: 0 20px 40px rgba(0,0,0,0.4); }
+        .card-img { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0.15; transition: 1s cubic-bezier(0.16, 1, 0.3, 1); filter: grayscale(100%); }
+        .card:hover .card-img { opacity: 0.6; filter: grayscale(0%); transform: scale(1.1); }
+        .card-info { position: absolute; bottom: 0; padding: 3.5rem; width: 100%; background: linear-gradient(to top, rgba(0,0,0,0.8), transparent); }
+        .card-info h3 { font-family: var(--font-display); font-size: 2.5rem; margin-bottom: 0.5rem; letter-spacing: -1px; }
+        .tag { background: var(--accent); color: #000; font-family: var(--font-mono); font-size: 9px; padding: 5px 14px; border-radius: 20px; font-weight: 800; letter-spacing: 1px; margin-bottom: 1rem; display: inline-block; }
+
+        .span-8 { grid-column: span 8; }
+        .span-4 { grid-column: span 4; }
+        .span-6 { grid-column: span 6; }
+
+        /* --- TECH STACK --- */
+        .tech-pill {
+            background: var(--glass);
+            border: 1px solid var(--glass-border);
+            padding: 0.9rem 1.8rem;
+            border-radius: 100px;
+            font-family: var(--font-mono);
+            font-size: 13px;
+            transition: 0.4s;
+            backdrop-filter: blur(5px);
+        }
+        .tech-pill:hover { border-color: var(--accent); background: var(--accent); color: #000; transform: translateY(-5px); }
+
+        /* --- PROJECT ARCHIVE / LINKS SECTION --- */
+        .archive-list { margin-top: 4rem; }
+        .archive-item {
+            display: grid;
+            grid-template-columns: 0.5fr 2fr 1fr 0.5fr;
+            padding: 2.5rem 1rem;
+            border-bottom: 1px solid var(--glass-border);
+            text-decoration: none;
+            color: var(--text-main);
+            align-items: center;
+            transition: 0.4s;
+        }
+        .archive-item:hover { background: rgba(255,255,255,0.02); }
+        .archive-item:hover .archive-title { color: var(--accent); padding-left: 10px; }
+        .archive-num { font-family: var(--font-mono); font-size: 12px; color: var(--accent); }
+        .archive-title { font-family: var(--font-display); font-size: 1.8rem; transition: 0.4s; }
+        .archive-tech { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; }
+        .archive-link-icon { text-align: right; font-size: 1.2rem; opacity: 0.3; transition: 0.4s; }
+        .archive-item:hover .archive-link-icon { opacity: 1; transform: translateX(5px) rotate(-45deg); }
+
+        /* --- REVEAL --- */
+        .scroll-reveal { opacity: 0; transform: translateY(60px); transition: 1.2s cubic-bezier(0.16, 1, 0.3, 1); }
+        .scroll-reveal.active { opacity: 1; transform: translateY(0); }
+
+        /* --- MODERN CONTACT SECTION --- */
+        .contact-section {
+            padding: 15rem 8% 6rem;
+            background: #010101;
+            position: relative;
+            overflow: hidden;
+        }
+        .contact-bg-glow {
+            position: absolute;
+            bottom: -20%; left: 50%;
+            transform: translateX(-50%);
+            width: 100%; height: 600px;
+            background: radial-gradient(ellipse at center, rgba(167, 139, 250, 0.1) 0%, transparent 70%);
+            z-index: 1;
+        }
+        .contact-container { max-width: 1400px; margin: 0 auto; position: relative; z-index: 2; }
+        
+        .contact-header { margin-bottom: 8rem; }
+        .contact-title {
+            font-family: var(--font-display);
+            font-size: clamp(4rem, 15vw, 12rem);
+            line-height: 0.75;
+            letter-spacing: -0.05em;
+            margin-bottom: 2rem;
+        }
+        .contact-title span { display: block; }
+
+        .contact-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 6rem;
+            align-items: flex-end;
+            border-top: 1px solid var(--glass-border);
+            padding-top: 5rem;
+        }
+        
+        .contact-info p {
+            font-size: 1.4rem;
+            color: var(--text-dim);
+            max-width: 450px;
+            margin-bottom: 3rem;
+            font-weight: 300;
+        }
+
+        .social-list { list-style: none; }
+        .social-item { border-bottom: 1px solid var(--glass-border); }
+        .social-link {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 2rem 0;
+            text-decoration: none;
+            color: var(--text-main);
+            font-family: var(--font-display);
+            font-size: 1.8rem;
+            transition: 0.5s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .social-link:hover { color: var(--accent); padding-left: 1.5rem; background: rgba(255,255,255,0.02); }
+        .social-link .arrow { font-family: var(--font-body); transition: 0.5s; font-weight: 300; }
+        .social-link:hover .arrow { transform: rotate(-45deg) scale(1.2); }
+
+        /* --- MOBILE REFINEMENT OVERRIDES --- */
+        @media (max-width: 992px) {
+            .span-8, .span-4, .span-6 { grid-column: span 12; }
+            h1 { font-size: clamp(3rem, 12vw, 5rem); }
+            .links { display: none; }
+            .contact-grid { grid-template-columns: 1fr; gap: 4rem; }
+            .contact-title { font-size: 6rem; }
+            .hero-accent-num, .floating-icons { display: none; }
+            .section { padding: 6rem 5%; }
+            .archive-item { grid-template-columns: 0.5fr 2fr 0.5fr; }
+            .archive-tech { display: none; }
+            .hero { height: auto; padding-top: 160px; padding-bottom: 100px; }
+        }
+
+        @media (max-width: 768px) {
+            #cursor, #cursor-follower { display: none !important; }
+            * { cursor: auto !important; }
+            #load-count { font-size: 4rem; }
+            .loader-wrapper { width: 85%; }
+            .card { min-height: 350px; }
+            .card-info { padding: 2.5rem; }
+            .card-info h3 { font-size: 1.8rem; }
+            .social-link { font-size: 1.5rem; }
+            .archive-item { padding: 1.5rem 0; }
+            .footer-bottom { flex-direction: column; text-align: center; gap: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="cursor"></div>
+    <div id="cursor-follower"></div>
+
+    <div id="loader">
+        <div class="loader-wrapper">
+            <p class="mono" style="margin-bottom: 10px;">Initializing Core v2.0</p>
+            <h2 id="load-count">00</h2>
+            <div class="loader-bar"><div id="progress"></div></div>
+        </div>
+    </div>
+
+    <div class="bg-viewport">
+        <div class="bg-grid"></div>
+        <div class="bg-image"></div>
+    </div>
+
+    <nav class="glass-nav">
+        <div class="nav-content">
+            <a href="#" class="logo">VIVEK<span>.</span></a>
+            <div class="links">
+                <a href="#about">ABOUT</a>
+                <a href="#services">SERVICES</a>
+                <a href="#work">WORK</a>
+                <a href="#contact">CONTACT</a>
+            </div>
+        </div>
+    </nav>
+
+    <main>
+        <section class="hero">
+            <div class="hero-accent-num">01</div>
+            
+            <div class="floating-icons">
+                <div class="float-icon" style="top: 10%; right: 20%; animation-delay: 0s;">
+                    <svg width="45" height="45" viewBox="0 0 24 24" fill="var(--accent)"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"></path></svg>
+                </div>
+                <div class="float-icon" style="top: 50%; right: 40%; animation-delay: -2s;">
+                    <svg width="35" height="35" viewBox="0 0 24 24" fill="none" stroke="var(--accent)" stroke-width="1.5"><path d="M16 18l6-6-6-6M8 6l-6 6 6 6"></path></svg>
+                </div>
+                <div class="float-icon" style="top: 80%; right: 10%; animation-delay: -4s;">
+                    <svg width="30" height="30" viewBox="0 0 24 24" fill="var(--accent)" opacity="0.5"><circle cx="12" cy="12" r="10"></circle></svg>
+                </div>
+            </div>
+
+            <div class="hero-container">
+                <p class="mono scroll-reveal" style="color: var(--accent); margin-bottom: 1.5rem; font-weight: 600;">Personal Portfolio © 2025</p>
+                <h1 class="scroll-reveal">PERSONAL<br><span class="outline-text">PORTFOLIO</span></h1>
+                <p class="hero-description scroll-reveal" style="max-width: 550px; color: var(--text-dim); margin-bottom: 3rem; font-size: 1.1rem;">
+                    Developing automated <span style="color: #fff; font-weight: 600;">Telegram Bots</span> and modern <span style="color: #fff; font-weight: 600;">Web Layouts</span> utilizing seamless <span style="color: #fff; font-weight: 600;">API Integrations</span>.
+                </p>
+                <div class="scroll-reveal">
+                    <a href="#work" class="mono" style="color:#fff; text-decoration: none; border-bottom: 2px solid var(--accent); padding-bottom: 10px; font-size: 13px; letter-spacing: 3px; transition: 0.3s;">EXPLORE PROJECTS ↓</a>
+                </div>
+            </div>
+
+            <div class="scroll-indicator">
+                <div class="mouse"><div class="wheel"></div></div>
+                <span class="mono" style="font-size: 9px; letter-spacing: 3px;">SCROLL</span>
+            </div>
+        </section>
+
+        <section id="about" class="section">
+            <div class="grid-container">
+                <div class="card span-4 scroll-reveal" style="min-height: 200px; display: flex; align-items: center; justify-content: center; background: transparent; border: none;">
+                    <h2 class="title-xl">MY<br><span class="dim">STACK</span></h2>
+                </div>
+                <div class="card span-8 scroll-reveal" style="min-height: 350px; padding: 4rem;">
+                    <div style="display: flex; flex-wrap: wrap; gap: 1.2rem; margin-bottom: 3.5rem;">
+                        <span class="tech-pill">Python / Aiogram</span>
+                        <span class="tech-pill">API Integration</span>
+                        <span class="tech-pill">Tailwind CSS</span>
+                        <span class="tech-pill">HTML5/CSS3</span>
+                        <span class="tech-pill">JSON/Data</span>
+                        <span class="tech-pill">Algorithms</span>
+                        <span class="tech-pill">PostgreSQL</span>
+                        <span class="tech-pill">Postman</span>
+                    </div>
+                    <p class="hero-description" style="max-width: 100%; border-top: 1px solid var(--glass-border); padding-top: 2.5rem; font-size: 1.2rem; color: var(--text-dim);">
+                        I specialize in bridging the gap between complex logic and clean design. From building automated <span style="color: #fff;">Telegram ecosystems</span> to developing responsive interfaces that <span style="color: #fff;">consume third-party APIs</span>.
+                    </p>
+                    
+                    <div style="display: flex; gap: 4rem; margin-top: 3rem; border-top: 1px solid var(--glass-border); padding-top: 2rem; flex-wrap: wrap;">
+                        <div>
+                            <h4 style="font-family: var(--font-display); font-size: 2.5rem; color: var(--accent);">10+</h4>
+                            <p class="mono" style="font-size: 10px; color: var(--text-dim);">PROJECTS COMPLETED</p>
+                        </div>
+                        <div>
+                            <h4 style="font-family: var(--font-display); font-size: 2.5rem; color: var(--accent);">100%</h4>
+                            <p class="mono" style="font-size: 10px; color: var(--text-dim);">UPTIME DELIVERY</p>
+                        </div>
+                        <div>
+                            <h4 style="font-family: var(--font-display); font-size: 2.5rem; color: var(--accent);">1.5+</h4>
+                            <p class="mono" style="font-size: 10px; color: var(--text-dim);">YEARS CODING</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="services" class="section" style="padding-top: 0;">
+            <div class="section-header scroll-reveal" style="margin-bottom: 5rem;">
+                <h2 class="title-xl">SOLUTIONS <span class="dim">I OFFER</span></h2>
+            </div>
+            <div class="grid-container">
+                <div class="card span-4 scroll-reveal" style="min-height: 300px; padding: 3rem;">
+                    <div class="mono" style="color: var(--accent); margin-bottom: 1.5rem;">01 /</div>
+                    <h3 style="font-family: var(--font-display); font-size: 1.8rem; margin-bottom: 1rem;">Bot Development</h3>
+                    <p style="color: var(--text-dim); font-size: 0.95rem;">High-performance Telegram bots with custom keyboards, database integration, and automated user management.</p>
+                </div>
+                <div class="card span-4 scroll-reveal" style="min-height: 300px; padding: 3rem;">
+                    <div class="mono" style="color: var(--accent); margin-bottom: 1.5rem;">02 /</div>
+                    <h3 style="font-family: var(--font-display); font-size: 1.8rem; margin-bottom: 1rem;">API Engineering</h3>
+                    <p style="color: var(--text-dim); font-size: 0.95rem;">Connecting disparate systems via RESTful APIs, handling JSON data streams, and ensuring real-time synchronization.</p>
+                </div>
+                <div class="card span-4 scroll-reveal" style="min-height: 300px; padding: 3rem;">
+                    <div class="mono" style="color: var(--accent); margin-bottom: 1.5rem;">03 /</div>
+                    <h3 style="font-family: var(--font-display); font-size: 1.8rem; margin-bottom: 1rem;">UI/UX Design</h3>
+                    <p style="color: var(--text-dim); font-size: 0.95rem;">Crafting dark-themed, glassmorphic interfaces that prioritize readability and smooth user interactions.</p>
+                </div>
+            </div>
+        </section>
+
+        <section id="work" class="section">
+            <div class="section-header scroll-reveal" style="margin-bottom: 5rem;">
+                <h2 class="title-xl">SELECTED <span class="dim">WORK</span></h2>
+            </div>
+            <div class="grid-container">
+                <div class="card span-8 scroll-reveal">
+                    <div class="card-img" style="background-image: url('https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?q=80&w=1470')"></div>
+                    <div class="card-info">
+                        <span class="tag">PYTHON / TELEGRAM</span>
+                        <h3>Automated Bot Ecosystem</h3>
+                    </div>
+                </div>
+                <div class="card span-4 scroll-reveal">
+                    <div class="card-img" style="background-image: url('https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=1470')"></div>
+                    <div class="card-info">
+                        <span class="tag">FRONTEND UI</span>
+                        <h3>Modern Glass Kit</h3>
+                    </div>
+                </div>
+                <div class="card span-6 scroll-reveal">
+                    <div class="card-img" style="background-image: url('https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=1426')"></div>
+                    <div class="card-info">
+                        <span class="tag">HTML & CSS</span>
+                        <h3>Responsive Business Web</h3>
+                    </div>
+                </div>
+                <div class="card span-6 scroll-reveal">
+                    <div class="card-img" style="background-image: url('https://images.unsplash.com/photo-1551288049-bebda4e38f71?q=80&w=1470')"></div>
+                    <div class="card-info">
+                        <span class="tag">API INTEGRATION</span>
+                        <h3>Live Data Integration</h3>
+                    </div>
+                </div>
+            </div>
+
+            <div class="archive-list scroll-reveal">
+                <h3 class="mono" style="margin-bottom: 2rem; color: var(--accent); opacity: 0.6;">PROJECT DIRECTORY / LINKS</h3>
+                
+                <a href="#" target="_blank" class="archive-item">
+                    <span class="archive-num">01</span>
+                    <span class="archive-title">Student Assignment Access Platform</span>
+                    <span class="archive-tech">HTML, CSS, JavaScript, Payment Gateway, Backend Auth</span>
+                    <span class="archive-link-icon">→</span>
+                </a>
+
+                <a href="https://" target="_blank" class="archive-item">
+                    <span class="archive-num">02</span>
+                    <span class="archive-title">Portfolio Glassmorphism Template</span>
+                    <span class="archive-tech">HTML, CSS, JS</span>
+                    <span class="archive-link-icon">→</span>
+                </a>
+
+                <a href="https://github.com/yourlink" target="_blank" class="archive-item">
+                    <span class="archive-num">03</span>
+                    <span class="archive-title">REST API Middleware</span>
+                    <span class="archive-tech">Node.js, Express, JSON</span>
+                    <span class="archive-link-icon">→</span>
+                </a>
+                
+                <a href="https://t.me/yourbot" target="_blank" class="archive-item">
+                    <span class="archive-num">04</span>
+                    <span class="archive-title">User Management System</span>
+                    <span class="archive-tech">PostgreSQL, Aiogram</span>
+                    <span class="archive-link-icon">→</span>
+                </a>
+            </div>
+        </section>
+
+        <section id="contact" class="section">
+            <div class="contact-bg-glow"></div>
+            <div class="contact-container">
+                <div class="contact-header scroll-reveal">
+                    <h2 class="contact-title">
+                        <span>HAVE AN IDEA?</span>
+                        <span class="outline-text">LET'S TALK.</span>
+                    </h2>
+                </div>
+
+                <div class="contact-grid">
+                    <div class="contact-info scroll-reveal">
+                        <p>I am currently available for new opportunities and collaborations for the upcoming year.</p>
+                        <a href="mailto:hello@vivek.dev" class="mono" style="color: var(--accent); text-decoration: none; font-size: 1.5rem; font-weight: 700;">hello@vivek.dev</a>
+                    </div>
+                    
+                    <div class="social-list scroll-reveal">
+                        <div class="social-item">
+                            <a href="https://www.linkedin.com/in/vivek-seth-196079247/" class="social-link">
+                                <span>LinkedIn</span>
+                                <span class="arrow">→</span>
+                            </a>
+                        </div>
+                        <div class="social-item">
+                            <a href="http://github.com/KAALVIVEK/" class="social-link">
+                                <span>GitHub</span>
+                                <span class="arrow">→</span>
+                            </a>
+                        </div>
+                        <div class="social-item">
+                            <a href="https://www.instagram.com/vivekseth763_/" class="social-link">
+                                <span>Instagram</span>
+                                <span class="arrow">→</span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="footer-bottom scroll-reveal" style="margin-top: 10rem; display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--glass-border); padding-top: 3rem; opacity: 0.4;">
+                    <p class="mono">LOCAL TIME: <span id="time">12:00 PM</span> GMT+5:30</p>
+                    <p class="mono">&copy; 2025 VIVEK DESIGN & CODE</p>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        // --- SMOOTH LERP CURSOR ---
+        const cursor = document.getElementById('cursor');
+        const follower = document.getElementById('cursor-follower');
+        let mX = 0, mY = 0, dX = 0, dY = 0, rX = 0, rY = 0;
+
+        document.addEventListener('mousemove', (e) => { mX = e.clientX; mY = e.clientY; });
+
+        function animate() {
+            dX += (mX - dX) * 0.2; dY += (mY - dY) * 0.2;
+            rX += (mX - rX) * 0.1; rY += (mY - rY) * 0.1;
+            cursor.style.transform = `translate(${dX - 4}px, ${dY - 4}px)`;
+            follower.style.transform = `translate(${rX - 20}px, ${rY - 20}px)`;
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        // Update selector to include new archive items
+        document.querySelectorAll('a, .card, .social-link, .tech-pill, .archive-item').forEach(el => {
+            el.addEventListener('mouseenter', () => {
+                follower.style.width = '80px'; follower.style.height = '80px';
+                follower.style.background = 'var(--accent-glow)';
+                follower.style.borderColor = 'transparent';
+            });
+            el.addEventListener('mouseleave', () => {
+                follower.style.width = '40px'; follower.style.height = '40px';
+                follower.style.background = 'transparent';
+                follower.style.borderColor = 'var(--accent)';
+            });
+        });
+
+        // --- ULTRA SMOOTH PRELOADER ---
+        let progress = 0;
+        const countEl = document.getElementById('load-count');
+        const progressEl = document.getElementById('progress');
+        const loader = document.getElementById('loader');
+
+        function updateLoader() {
+            let increment = Math.random() * 0.9;
+            progress += increment;
+
+            if (progress >= 100) {
+                progress = 100;
+                countEl.innerText = "100";
+                progressEl.style.transform = `scaleX(1)`;
+                
+                setTimeout(() => {
+                    loader.style.transform = "translateY(-100%)";
+                    loader.style.opacity = "0";
+                    setTimeout(() => {
+                        loader.style.display = 'none';
+                        initScroll();
+                    }, 800);
+                }, 400);
+                return;
+            }
+
+            countEl.innerText = Math.floor(progress).toString().padStart(2, '0');
+            progressEl.style.transform = `scaleX(${progress / 100})`;
+            requestAnimationFrame(updateLoader);
+        }
+
+        window.addEventListener('load', () => {
+            requestAnimationFrame(updateLoader);
+        });
+
+        function initScroll() {
+            const obs = new IntersectionObserver((es) => {
+                es.forEach(e => { if (e.isIntersecting) e.target.classList.add('active'); });
+            }, { threshold: 0.1 });
+            document.querySelectorAll('.scroll-reveal').forEach(el => obs.observe(el));
+        }
+
+        window.addEventListener('scroll', () => {
+            const nav = document.querySelector('.glass-nav');
+            window.scrollY > 50 ? nav.classList.add('navbar-scrolled') : nav.classList.remove('navbar-scrolled');
+            
+            const scrollVal = window.scrollY;
+            const bgImg = document.querySelector('.bg-image');
+            if(bgImg) bgImg.style.transform = `translateY(${scrollVal * 0.2}px)`;
+        });
+
+        setInterval(() => {
+            const now = new Date();
+            const timeEl = document.getElementById('time');
+            if(timeEl) timeEl.innerText = now.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+        }, 1000);
+    </script>
+</body>
+</html>
